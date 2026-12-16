@@ -30,9 +30,7 @@ export class AirtableService extends Airtable {
     const tableIdOrName =
       this.config.get<string>('AIRTABLE_BEST_PROJECTS_TABLE') ||
       'Best Projects';
-    return this.base(this.config.get('AIRTABLE_BASE_ID')!).table(
-      tableIdOrName,
-    );
+    return this.base(this.config.get('AIRTABLE_BASE_ID')!).table(tableIdOrName);
   }
 
   async getBestProjects(): Promise<AirtableProjectRecord[]> {
@@ -53,9 +51,7 @@ export class AirtableService extends Airtable {
       'AIRTABLE_REJECT_PROJECTS_TABLE',
     );
     if (!tableIdOrName) return null;
-    return this.base(this.config.get('AIRTABLE_BASE_ID')!).table(
-      tableIdOrName,
-    );
+    return this.base(this.config.get('AIRTABLE_BASE_ID')!).table(tableIdOrName);
   }
 
   private sanitizeRepoUrlBase(codeUrl: string): string {
@@ -120,10 +116,7 @@ export class AirtableService extends Airtable {
         codeUrl,
       );
     } catch (error) {
-      this.logger.error(
-        'Failed to fetch project status from Airtable',
-        error,
-      );
+      this.logger.error('Failed to fetch project status from Airtable', error);
       throw new InternalServerErrorException('Failed to fetch project status');
     }
   }
