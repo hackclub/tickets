@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import React from "react";
 import { Link } from "react-router";
 
@@ -78,9 +78,17 @@ export default function FaqSection() {
           <p className="cta-desc">
             All done with your awesome project, I can't wait to see it.
           </p>
-          <Link to="/submit" className="btn-rsvp">
-            <span>Submit Project</span>
-          </Link>
+          <div className="cta-actions">
+            <Link to="/submit" className="btn-rsvp">
+              <span>Submit Project</span>
+            </Link>
+            <Link to="/status" className="cta-status-link">
+              <span>
+                Already submitted your project? Check the review status
+              </span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
