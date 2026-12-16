@@ -47,6 +47,103 @@ export class AirtableService extends Airtable {
       throw new InternalServerErrorException('Failed to fetch best projects');
     }
   }
+
+  getRejectedProjectsTable() {
+    const tableIdOrName = this.config.get<string>(
+      'AIRTABLE_REJECT_PROJECTS_TABLE',
+    );
+    if (!tableIdOrName) return null;
+    return this.base(this.config.get('AIRTABLE_BASE_ID')!).table(
+      tableIdOrName,
+    );
+  }
+
+  private sanitizeRepoUrlBase(codeUrl: string): string {
+    return codeUrl
+      .trim()
+      .split(/[?#]/)[0]
+      .replace(/^http:\/\//i, 'https://')
+      .replace(/^https:\/\/www\.github\.com/i, 'https://github.com')
+      .replace(/\/+$/, '')
+      .replace(/\.git$/i, '')
+      .replace(/\/+$/, '')
+      .toLowerCase();
+  }
+
+  private async findRecordsByCodeUrl(
+    table: ReturnType<AirtableService['getTicketYsWsBaseTable']>,
+    codeUrl: string,
+  ): Promise<AirtableProjectRecord[]> {
+    const base = this.sanitizeRepoUrlBase(codeUrl);
+    const escapeFormulaString = (value: string) =>
+      value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+    const candidates = [base, `${base}/`, `${base}.git`, `${base}.git/`].map(
+      escapeFormulaString,
+    );
+    const filterByFormula = `OR(${candidates
+      .map((candidate) => `LOWER({Code URL}) = '${candidate}'`)
+      .join(', ')})`;
+
+    const records = await table
+      .select({
+        filterByFormula,
+        maxRecords: 20,
+      })
+      .all();
+
+    if (records.length === 0) return [];
+
+    const getSubmittedAt = (fields: Record<string, unknown>) => {
+      const value = fields['Automation - First Submitted At'];
+      return typeof value === 'string' ? value : '';
+    };
+
+    return [...records]
+      .sort((a, b) =>
+        getSubmittedAt(b.fields as Record<string, unknown>).localeCompare(
+          getSubmittedAt(a.fields as Record<string, unknown>),
+        ),
+      )
+      .map((record) => ({
+        id: record.id,
+        fields: record.fields as Record<string, unknown>,
+      }));
+  }
+
+  async findProjectsByCodeUrl(
+    codeUrl: string,
+  ): Promise<AirtableProjectRecord[]> {
+    try {
+      return await this.findRecordsByCodeUrl(
+        this.getTicketYsWsBaseTable(),
+        codeUrl,
+      );
+    } catch (error) {
+      this.logger.error(
+        'Failed to fetch project status from Airtable',
+        error,
+      );
+      throw new InternalServerErrorException('Failed to fetch project status');
+    }
+  }
+
+  async findRejectedProjectsByCodeUrl(
+    codeUrl: string,
+  ): Promise<AirtableProjectRecord[]> {
+    const rejectedTable = this.getRejectedProjectsTable();
+    if (!rejectedTable) return [];
+
+    try {
+      return await this.findRecordsByCodeUrl(rejectedTable, codeUrl);
+    } catch (error) {
+      this.logger.error(
+        'Failed to fetch rejected project from Airtable',
+        error,
+      );
+      throw new InternalServerErrorException('Failed to fetch project status');
+    }
+  }
   async createProjectRecord(fields: Record<string, unknown>) {
     try {
       const data = await this.base(this.config.get('AIRTABLE_BASE_ID')!)
