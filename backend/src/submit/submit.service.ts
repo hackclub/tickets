@@ -3,9 +3,10 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import axios from 'axios';
-import { SubmitProjectDto } from './dto/submit.dto.js';
+import { sanitizeGithubRepoUrl, SubmitProjectDto } from './dto/submit.dto.js';
 import {
   AirtableProjectRecord,
   AirtableService,
@@ -24,6 +25,57 @@ export interface BestProject {
   slackUrl: string;
   codeUrl: string;
   liveUrl: string;
+}
+
+export type ReviewStatus =
+  | 'under_review'
+  | 'fraud_review_1'
+  | 'fraud_review_2'
+  | 'approved'
+  | 'rejected';
+
+export interface ProjectReviewStatus {
+  id: string;
+  projectName: string;
+  movieName: string;
+  codeUrl: string;
+  playableUrl: string;
+  description: string;
+  screenshot: string;
+  builderName: string;
+  slackUrl: string;
+  plannedMovieToWatch: string;
+  hoursSpent: number | null;
+  reviewRemark: string;
+  submittedAt: string;
+  updatedAt: string;
+  review: {
+    status: ReviewStatus;
+    firstRoundComplete: boolean;
+    sentToFraudSquad: boolean;
+    notificationSent: boolean;
+    fulfilled: boolean;
+    approved: boolean;
+  };
+}
+
+function cleanAirtableMentions(text: string): string {
+  return text.replace(
+    /<airtable:mention[^>]*>(.*?)<\/airtable:mention>/g,
+    '$1',
+  );
+}
+
+function pickBoolean(fields: Record<string, unknown>, key: string): boolean {
+  return fields[key] === true;
+}
+
+function pickNumber(
+  fields: Record<string, unknown>,
+  key: string,
+): number | null {
+  const value = fields[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function pickString(fields: Record<string, unknown>, keys: string[]): string {
@@ -271,5 +323,103 @@ export class SubmitService {
       records.map((record) => this.mapBestProjectRecord(record)),
     );
     return mapped.filter((project) => Boolean(project.name));
+  }
+
+  private async mapProjectStatusRecord(
+    record: AirtableProjectRecord,
+    isRejected: boolean,
+    slackNameCache: Map<string, Promise<string>>,
+  ): Promise<ProjectReviewStatus> {
+    const { fields } = record;
+    const slackId = pickString(fields, ['Slack Id', 'Slack ID', 'slackId']);
+    const slackUrl = slackId
+      ? `https://hackclub.enterprise.slack.com/team/${slackId}`
+      : '';
+
+    let builderName = 'Hack Clubber';
+    if (slackId) {
+      let cached = slackNameCache.get(slackId);
+      if (!cached) {
+        cached = this.resolveSlackDisplayName(slackId);
+        slackNameCache.set(slackId, cached);
+      }
+      builderName = await cached;
+    }
+
+    const yswsRecordId = pickString(fields, ['Automation - YSWS Record ID']);
+    const firstRoundComplete = pickBoolean(fields, 'First Round Complete');
+    const sentToFraudSquad = pickBoolean(fields, 'Sent to Fraud Squad');
+    const notificationSent = pickBoolean(fields, 'Notification Sent');
+    const fulfilled = pickBoolean(fields, 'Fulfilled');
+    const approved = !isRejected && Boolean(yswsRecordId);
+
+    let status: ReviewStatus;
+    if (isRejected) {
+      status = 'rejected';
+    } else if (approved) {
+      status = 'approved';
+    } else if (sentToFraudSquad) {
+      status = 'fraud_review_2';
+    } else if (firstRoundComplete) {
+      status = 'fraud_review_1';
+    } else {
+      status = 'under_review';
+    }
+
+    const rawRemark = isRejected ? '' : pickString(fields, ['Review Remark']);
+
+    return {
+      id: record.id,
+      projectName: pickString(fields, ['Project Name']),
+      movieName: pickString(fields, ['Project Movie']),
+      codeUrl: pickString(fields, ['Code URL']),
+      playableUrl: pickString(fields, ['Playable URL']),
+      description: cleanAirtableMentions(pickString(fields, ['Description'])),
+      screenshot: pickScreenshot(fields),
+      builderName,
+      slackUrl,
+      plannedMovieToWatch: pickString(fields, ['Movie Planned to Watch']),
+      hoursSpent: isRejected
+        ? null
+        : pickNumber(fields, 'Optional - Override Hours Spent'),
+      reviewRemark: cleanAirtableMentions(rawRemark),
+      submittedAt: pickString(fields, ['Automation - First Submitted At']),
+      updatedAt: pickString(fields, ['Automation - Last Updated At']),
+      review: {
+        status,
+        firstRoundComplete,
+        sentToFraudSquad,
+        notificationSent,
+        fulfilled,
+        approved,
+      },
+    };
+  }
+
+  async getProjectStatus(codeUrl: string): Promise<ProjectReviewStatus[]> {
+    const normalizedUrl = sanitizeGithubRepoUrl(codeUrl);
+
+    const [activeRecords, rejectedRecords] = await Promise.all([
+      this.airtable.findProjectsByCodeUrl(normalizedUrl),
+      this.airtable.findRejectedProjectsByCodeUrl(normalizedUrl),
+    ]);
+
+    if (activeRecords.length === 0 && rejectedRecords.length === 0) {
+      throw new NotFoundException(
+        'No submitted project was found for that GitHub URL.',
+      );
+    }
+
+    const slackNameCache = new Map<string, Promise<string>>();
+    const mapped = await Promise.all([
+      ...activeRecords.map((record) =>
+        this.mapProjectStatusRecord(record, false, slackNameCache),
+      ),
+      ...rejectedRecords.map((record) =>
+        this.mapProjectStatusRecord(record, true, slackNameCache),
+      ),
+    ]);
+
+    return mapped.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   }
 }
