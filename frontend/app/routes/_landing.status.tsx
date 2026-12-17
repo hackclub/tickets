@@ -567,9 +567,9 @@ export default function StatusPage({ loaderData }: Route.ComponentProps) {
           <DecorativeDivider />
 
           <div className="cta-banner projects-cta-banner">
-            <h2 className="cta-title">Got another movie idea ready?</h2>
-            <Link to="/submit" className="btn-rsvp">
-              <span>Submit your project</span>
+            <h2 className="cta-title">Need some inspiration?</h2>
+            <Link to="/projects" className="btn-rsvp">
+              <span>See Best Projects</span>
             </Link>
           </div>
         </div>

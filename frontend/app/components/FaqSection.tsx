@@ -74,13 +74,13 @@ export default function FaqSection() {
 
         {/* <!-- RSVP Call to Action Banner --> */}
         <div className="cta-banner">
-          <h3 className="cta-title">Is your Project ready?</h3>
+          <h3 className="cta-title">Looking for inspiration?</h3>
           <p className="cta-desc">
-            All done with your awesome project, I can't wait to see it.
+            Explore projects built by the Tickets community.
           </p>
           <div className="cta-actions">
-            <Link to="/submit" className="btn-rsvp">
-              <span>Submit Project</span>
+            <Link to="/projects" className="btn-rsvp">
+              <span>See Best Projects</span>
             </Link>
             <Link to="/status" className="cta-status-link">
               <span>

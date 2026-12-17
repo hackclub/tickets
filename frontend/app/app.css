@@ -95,6 +95,26 @@ main.container {
   padding: 12px 20px 0;
 }
 
+.program-ended-banner {
+  width: min(100%, 1100px);
+  margin: 0 auto 10px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 6px;
+  background: var(--ticket-cream);
+  color: var(--ticket-text);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.program-ended-banner a {
+  color: var(--velvet-red);
+  font-weight: 800;
+  text-underline-offset: 2px;
+}
+
 .site-header .hackclub-logo {
   margin-top: 10px;
 }
@@ -1262,6 +1282,13 @@ main.container {
   flex-direction: column;
   gap: 36px;
   margin-bottom: 60px;
+}
+
+.submission-closed {
+  opacity: 0.55;
+  filter: grayscale(0.35);
+  pointer-events: none;
+  user-select: none;
 }
 
 .step-card {
