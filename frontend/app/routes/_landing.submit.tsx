@@ -504,6 +504,12 @@ export default function SubmitPage({ loaderData }: Route.ComponentProps) {
                         project and verify your tracked hours before issuing a
                         grant to buy the ticket.
                       </p>
+                      <Link
+                        to={`/status?codeUrl=${encodeURIComponent(formInputData.codeUrl.trim())}`}
+                        className="btn-rsvp"
+                      >
+                        <span>Check project status</span>
+                      </Link>
                     </div>
                   )}
 
