@@ -1,8 +1,7 @@
 import axios from "axios";
 import { ArrowUpRight, Code2, RefreshCcw } from "lucide-react";
-import { Link, useRevalidator } from "react-router";
+import { useRevalidator } from "react-router";
 import type { Route } from "./+types/_landing.projects";
-import DecorativeDivider from "~/components/DecorativeDivider";
 import SiteDecorations from "~/components/SiteDecorations";
 
 export interface ShowcaseProject {
@@ -172,9 +171,6 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
               <h2 className="project-card-title">
                 No projects on the marquee yet
               </h2>
-              <Link to="/submit" className="btn-rsvp">
-                <span>Submit your project</span>
-              </Link>
             </div>
           ) : (
             <section aria-label="Best projects">
@@ -209,14 +205,6 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
             </section>
           )}
 
-          <DecorativeDivider />
-
-          <div className="cta-banner projects-cta-banner">
-            <h2 className="cta-title">Want your project up here?</h2>
-            <Link to="/submit" className="btn-rsvp">
-              <span>Submit your project</span>
-            </Link>
-          </div>
         </div>
       </div>
     </main>

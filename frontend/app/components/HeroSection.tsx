@@ -36,8 +36,8 @@ export default function HeroSection() {
               <div className="hero-actions">
                 {/* <!-- Primary RSVP Button linking to external form URL -->
                   <!-- [RSVP_FORM_URL] placeholder configurable via href --> */}
-                <Link to="/submit" className="btn-rsvp">
-                  <span>Submit your project</span>
+                <Link to="/projects" className="btn-rsvp">
+                  <span>See Best Projects</span>
                 </Link>
 
                 {/* <!-- Secondary text link to join the Slack channel -->
